@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e8f4e8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="My Study Plan">
+<link rel="manifest" href="manifest.webmanifest">
+<title>My Study Plan</title>
+<style>
+:root{--green:#2f7549;--pale:#e8f4e8;--ink:#203329;--muted:#6c7b70;--line:#dce8dd}
+*{box-sizing:border-box}body{margin:0;background:#f5f8f4;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{padding:28px 20px 22px;background:var(--pale);border-radius:0 0 26px 26px}
+h1{margin:0 0 5px;font-size:27px}header p{margin:0;color:var(--muted)}
+main{max-width:760px;margin:auto;padding:16px}.card{background:white;border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 3px 12px #24442a0a}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+button{border:0;border-radius:12px;padding:11px 15px;background:var(--green);color:white;font-weight:650;font-size:14px}
+button.secondary{background:var(--pale);color:var(--green)}
+.progress{height:9px;background:#edf2ed;border-radius:99px;overflow:hidden;margin:12px 0 5px}.bar{height:100%;background:var(--green);width:0}
+.small{font-size:13px;color:var(--muted)}.day{font-weight:750;font-size:18px}
+.task{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-bottom:1px solid #eef2ee}
+.task:last-child{border:0}.task input{width:19px;height:19px;accent-color:var(--green);margin-top:1px}
+.task label{flex:1;line-height:1.35}.done label{text-decoration:line-through;color:#89958b}
+.pill{display:inline-block;background:var(--pale);color:var(--green);padding:5px 9px;border-radius:99px;font-size:12px;font-weight:650}
+.nav{display:flex;gap:8px;align-items:center}.nav button{min-width:42px}
+h2{font-size:18px;margin:0 0 12px}.empty{color:var(--muted);padding:12px 0}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
+</style></head>
+<body>
+<header><div class="top"><div><h1>My Study Plan 🌿</h1><p>One day at a time · Dec 27, 2026 – Feb 12, 2027</p></div><span class="pill">48 days</span></div></header>
+<main>
+<section class="card"><div class="top"><div><div class="small">OVERALL PROGRESS</div><div id="overallText" class="day">0 of 90 assignments</div></div><button id="startBtn">Start today</button></div><div class="progress"><div class="bar" id="overallBar"></div></div><div class="small">Your checked tasks are saved on this device.</div></section>
+<section class="card"><div class="top"><div><div class="small">DAILY PLANNER</div><div class="day" id="dateLabel"></div></div><div class="nav"><button class="secondary" id="prev">‹</button><button class="secondary" id="next">›</button></div></div><div class="small" id="dayNumber"></div></section>
+<section class="card"><h2>Today's checklist</h2><div id="tasks"></div></section>
+<section class="card"><h2>Assignment totals</h2><div class="small">English first, then Math, Science, World History, Latin. Studio Art is on weekends.</div><div id="targets"></div></section>
+<footer>February 13–17 are left free as a break before school ends.</footer>
+</main>
+<script>
+const start=new Date(2026,11,27);
+const subjects=[['English writing session',32],['English test / quiz',7],['Math',22],['Science',7],['World History',10],['Latin',6],['Studio Art',30]];
+const activities={1:['Swimming'],2:['Skating · 3:25–5:30 PM'],3:['Swimming'],4:['Skating · 3:25–5:30 PM'],5:['Swimming']};
+const tasksByDay={};
+function add(day,text,subject,counted=true){(tasksByDay[day] ||= []).push({id:subject+'-'+day+'-'+tasksByDay[day].length,text,subject,counted});}
+const allDays=Array.from({length:48},(_,i)=>i);
+const weekdays=allDays.filter(i=>{let d=new Date(start);d.setDate(d.getDate()+i);return d.getDay()>=1&&d.getDay()<=5});
+const weekends=allDays.filter(i=>{let d=new Date(start);d.setDate(d.getDate()+i);return d.getDay()===0||d.getDay()===6});
+function distribute(name,count,days){for(let i=0;i<count;i++){let d=days[Math.floor(i*days.length/count)];add(d,name+(name==='English writing session'?' · work on one writing assignment':' · assignment'),name,true);}}
+distribute('English writing session',32,weekdays);distribute('English test / quiz',7,weekdays);distribute('Math',22,weekdays);distribute('Science',7,weekdays);distribute('World History',10,weekdays);distribute('Latin',6,weekdays);distribute('Studio Art',30,weekends);
+for(let i=0;i<48;i++){let d=new Date(start);d.setDate(d.getDate()+i);(activities[d.getDay()]||[]).forEach(a=>add(i,a,'Activity',false));}
+let index=0,storageKey='my-study-plan-feb12-v1',checked={};try{checked=JSON.parse(localStorage.getItem(storageKey)||'{}')}catch(e){}
+function dateAt(i){let d=new Date(start);d.setDate(d.getDate()+i);return d;}
+function render(){let d=dateAt(index);document.getElementById('dateLabel').textContent=d.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',year:'numeric'});document.getElementById('dayNumber').textContent=`Day ${index+1} of 48`;let el=document.getElementById('tasks');el.innerHTML='';let list=tasksByDay[index]||[];if(!list.length)el.innerHTML='<div class="empty">No scheduled tasks today. Take a break or review anything you want.</div>';list.forEach(t=>{let row=document.createElement('div');row.className='task'+(checked[t.id]?' done':'');let cb=document.createElement('input');cb.type='checkbox';cb.checked=!!checked[t.id];cb.addEventListener('change',()=>{checked[t.id]=cb.checked;localStorage.setItem(storageKey,JSON.stringify(checked));render();});let label=document.createElement('label');label.textContent=t.text;let tag=document.createElement('span');tag.className='pill';tag.textContent=t.subject;row.append(cb,label,tag);el.append(row);});let all=Object.values(tasksByDay).flat().filter(t=>t.counted),done=all.filter(t=>checked[t.id]).length;document.getElementById('overallText').textContent=`${done} of ${all.length} assignments`;document.getElementById('overallBar').style.width=(done/all.length*100)+'%';let tar=document.getElementById('targets');tar.innerHTML='';subjects.forEach(([s,n])=>{let p=document.createElement('p');p.innerHTML=`<b>${s}</b> <span class="small">— ${n} total</span>`;p.style.margin='9px 0';tar.append(p);});}
+document.getElementById('prev').onclick=()=>{index=Math.max(0,index-1);render();};document.getElementById('next').onclick=()=>{index=Math.min(47,index+1);render();};document.getElementById('startBtn').onclick=()=>{let now=new Date(),diff=Math.floor((new Date(now.getFullYear(),now.getMonth(),now.getDate())-start)/86400000);index=Math.max(0,Math.min(47,diff));render();};
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));render();
+</script></body></html>
